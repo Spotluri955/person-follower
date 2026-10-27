@@ -1,0 +1,13 @@
+# distance_cm,voltage_V  -- TYPICAL curve read off GP2Y0A21YK0F datasheet Fig. 2 (white paper target)
+# Default until tools/calibrate_ir.py writes ir_cal.csv for YOUR sensor. Units vary +-10%.
+10,2.30
+12,2.00
+15,1.65
+20,1.30
+25,1.08
+30,0.92
+40,0.75
+50,0.60
+60,0.52
+70,0.46
+80,0.41
