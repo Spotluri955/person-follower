@@ -2,3 +2,5 @@ __pycache__/
 *.pt
 *_ncnn_model/
 logs/
+.venv/
+sim/__pycache__/

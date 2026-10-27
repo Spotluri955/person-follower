@@ -6,6 +6,8 @@ so the robot follows and stops about 6 in (15 cm) away. Telemetry is
 streamed over Wi-Fi (UDP) to a laptop.
 
 ## Hardware
+See BOM.md for a ~$160 parts list.
+
 | Part | Notes |
 |------|-------|
 | Raspberry Pi 5 (4/8 GB) | 5 V 5 A USB-C supply, or a buck converter from the battery |
@@ -55,21 +57,70 @@ box = r[0].boxes.xyxy, r[0].boxes.conf
   then `YOLO("yolov8n_ncnn_model")`.
 - Measure FPS at imgsz 320 vs 640 and write it down.
 
-## Controller (4 states) -- you design the transitions
+## Controller (4 states) -- `robot/controller.py`
+`step(ctx, detection, distance_cm)` is a pure function, unit tested and run
+unchanged inside the simulator. Checked top to bottom:
+
+| person seen? | IR distance | next state |
+|---|---|---|
+| no, < LOST_STEPS (0.5 s) in a row | - | stay, motors off (SEARCH keeps turning) |
+| no, >= LOST_STEPS | - | SEARCH (spin toward the side the person was last seen) |
+| yes | <= STOP_CM (12.5) | STOP |
+| yes | out of range **and** box area >= 0.70 | STOP (IR folded back under 10 cm) |
+| yes | in STOP and < STOP_CM + 3 | STOP (hysteresis) |
+| yes | <= APPROACH_CM (40) | APPROACH (speed ramps down linearly to MIN_DUTY) |
+| yes | anything else | TRACK (base speed, steer = 0.35 * cx) |
+
+In STOP the robot still rotates in place if the person drifts more than
+`CENTER_DEADBAND` off center.
+
+Loop structure: camera + YOLO in one thread, IR sampled at 100 Hz in another
+(median of the last 5), controller at 50 Hz on the latest of each. The stop
+decision waits on the IR, not on the ~12 FPS camera.
+
+Target selection (`robot/targeting.py`): stick with the box closest to where
+the person was, so someone walking past doesn't take over. Otherwise pick the
+biggest box.
+
+## Simulation -- `sim/`
+`sim/world.py` runs the real controller and IR conversion code against
+modeled hardware:
+- motors: TT gear motors, lag, deadband, ±5% left/right mismatch
+- camera: Camera Module 3 FOV, 12 FPS, 70 ms latency, 5% missed frames
+- IR: datasheet curve with fold-back, ±10% unit-to-unit spread, 38 ms update
+
 ```
-SEARCH  -> no person: rotate slowly in place
-TRACK   -> person seen, far: steer toward box center, drive forward
-APPROACH-> close (IR in range): slow down, keep centered
-STOP    -> IR distance <= 15 cm: motors off
+python3 -m sim.run_trials --trials 50                    # -> sim/RESULTS.md
+python3 -m sim.run_trials --trials 50 --ir-spread 0.02 --out RESULTS_calibrated.md
 ```
-Write the transition table (state x [person?, IR distance] -> next state)
-in this README before coding `controller.py`. Add hysteresis so it doesn't
-flicker between APPROACH and STOP.
+
+250 simulated runs over 5 scenarios (standing, walk-then-stop, curve,
+stop-and-go, starting outside the FOV):
+
+| setup | final gap (cm) | within 6 in | contact |
+|---|---|---|---|
+| STOP_CM 15, uncalibrated IR | 14.7 ± 1.1 (12.7-16.8) | 159/250 | 0 |
+| STOP_CM 15, calibrated IR | 14.5 ± 0.3 (13.8-15.2) | 249/250 | 0 |
+| **STOP_CM 12.5, uncalibrated** | 12.0 ± 0.9 (10.1-13.9) | 250/250 | 0 |
+| STOP_CM 12.5, calibrated | 11.9 ± 0.3 (11.1-12.6) | 250/250 | 0 |
+
+The sim also caught two tuning problems before any hardware:
+- **Track speed:** BASE_SPEED 0.45 (~0.25 m/s) couldn't keep up with a slow walk, so it's now 0.75.
+- **AREA_CLOSE:** 0.35 would have meant "too close" at about 1 m, so it's now 0.70 (about 0.5 m).
+
+These are **simulated** numbers. Real ones come from the tape-measure test below.
+
+## Tests
+```
+python3 -m venv .venv && .venv/bin/pip install pytest
+.venv/bin/python -m pytest -q       # controller, IR conversion, targeting
+```
 
 ## Telemetry
 UDP JSON packets ~10 Hz to the laptop: state, box center x, box area,
 IR distance, left/right PWM, FPS. `tools/telemetry_viewer.py` prints/plots.
 
-## Measurements for the resume
-- stop distance over N runs (tape measure) -> mean +- spread
-- detection FPS, loop rate
+## Measurements to take on the real robot
+- stop distance over 10+ runs per scenario (tape measure), in the same table format as sim/RESULTS.md
+- detection FPS and loop rate (both in the telemetry)
+- run `tools/calibrate_ir.py` first, since the sim shows calibration is what tightens the spread
