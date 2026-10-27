@@ -1,0 +1,8 @@
+ultralytics
+picamera2
+opencv-python-headless
+gpiozero
+lgpio
+adafruit-circuitpython-ads1x15
+numpy
+pytest
