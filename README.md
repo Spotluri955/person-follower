@@ -43,8 +43,8 @@ Use `gpiozero` with the `lgpio` backend.
   ~2.3 V at 10 cm, ~0.4 V at 80 cm (from datasheet Fig. 2).
 - Below ~7 cm the curve folds back (voltage drops again), so a reading
   of "far" can mean "really close". The controller must handle this.
-- Calibrate your own unit: `tools/calibrate_ir.py` records voltage at
-  known distances, fit `d = a / (V - b)` (or a lookup table).
+- `tools/calibrate_ir.py` records voltage at known distances and builds a
+  per-unit lookup table (`robot/ir_cal.py` falls back to the datasheet curve).
 
 ## YOLOv8
 ```
@@ -55,7 +55,6 @@ box = r[0].boxes.xyxy, r[0].boxes.conf
 ```
 - Export to NCNN for a big speedup on Pi: `yolo export model=yolov8n.pt format=ncnn`
   then `YOLO("yolov8n_ncnn_model")`.
-- Measure FPS at imgsz 320 vs 640 and write it down.
 
 ## Controller (4 states) -- `robot/controller.py`
 `step(ctx, detection, distance_cm)` is a pure function, unit tested and run
@@ -114,7 +113,7 @@ Problems the sim caught before any hardware:
   guard in `controller.py` (distance rising past the approach minimum, near the sensor limit,
   with a big box means STOP, latched). Now 0 contacts.
 
-These are **simulated** numbers. Real ones come from the tape-measure test below.
+These are **simulated** numbers (full tables in `sim/RESULTS.md` and `sim/RESULTS_calibrated.md`).
 
 ## Tests
 ```
@@ -125,11 +124,6 @@ python3 -m venv .venv && .venv/bin/pip install pytest
 ## Telemetry
 UDP JSON packets ~10 Hz to the laptop: state, box center x, box area,
 IR distance, left/right PWM, FPS. `tools/telemetry_viewer.py` prints/plots.
-
-## Measurements to take on the real robot
-- stop distance over 10+ runs per scenario (tape measure), in the same table format as sim/RESULTS.md
-- detection FPS and loop rate (both in the telemetry)
-- run `tools/calibrate_ir.py` first, since the sim shows calibration is what tightens the spread
 
 ## Sources checked
 Numbers in config/sim were checked against these, not just written from memory:

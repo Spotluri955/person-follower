@@ -1,6 +1,6 @@
 # Simulated follow results
 
-**Simulated, not measured.** Produced by `python3 -m sim.run_trials --trials 50 --seed 1 --ir-spread 0.17` using the real controller and IR conversion code against modeled hardware (`sim/world.py`). Re-measure on the real robot with a tape measure before quoting any of this.
+**Simulated, not measured.** Produced by `python3 -m sim.run_trials --trials 50 --seed 1 --ir-spread 0.17` using the real controller and IR conversion code against modeled hardware (`sim/world.py`).
 
 Settings: STOP_CM = 12.5, IR unit spread = +-17%.
 

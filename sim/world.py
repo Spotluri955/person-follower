@@ -9,8 +9,7 @@
 #   IR      : GP2Y0A21 datasheet curve (incl. fold-back under 10 cm), narrow beam,
 #             new reading every 38.3 +- 9.6 ms, ADC noise
 #
-# Everything here is a model. Numbers that come out of it are SIMULATED and
-# need to be re-measured on the real robot.
+# Everything here is a model. Numbers that come out of it are SIMULATED.
 import math
 import random
 from collections import deque

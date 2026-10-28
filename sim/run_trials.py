@@ -110,8 +110,7 @@ def main():
              "**Simulated, not measured.** Produced by `python3 -m sim.run_trials "
              f"--trials {args.trials} --seed {args.seed} --ir-spread {args.ir_spread}"
              f"{'' if args.stop_cm is None else f' --stop-cm {args.stop_cm}'}` using the real controller and IR "
-             "conversion code against modeled hardware (`sim/world.py`). Re-measure on the "
-             "real robot with a tape measure before quoting any of this.",
+             "conversion code against modeled hardware (`sim/world.py`).",
              "",
              f"Settings: STOP_CM = {config.STOP_CM}, IR unit spread = +-{args.ir_spread * 100:.0f}%.",
              "",
