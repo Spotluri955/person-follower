@@ -1,5 +1,9 @@
-# distance_cm,voltage_V  -- TYPICAL curve read off GP2Y0A21YK0F datasheet Fig. 2 (white paper target)
-# Default until tools/calibrate_ir.py writes ir_cal.csv for YOUR sensor. Units vary +-10%.
+# distance_cm,voltage_V  -- TYPICAL curve, GP2Y0A21YK0F datasheet (E4-A00201EN) Fig. 2.
+# Endpoints match the datasheet table: 0.4 V typ at 80 cm (0.25-0.55), and
+# 80->10 cm differential 1.9 V typ (1.65-2.15) -> 2.3 V at 10 cm.
+# Cross-check: the SharpIR Arduino library's fit (29.988 * V^-1.173) reads 2.55 V at
+# 10 cm / 0.43 V at 80 cm -- inside the datasheet spread, ~10% above typical.
+# Default until tools/calibrate_ir.py writes ir_cal.csv for YOUR sensor.
 10,2.30
 12,2.00
 15,1.65

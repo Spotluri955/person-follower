@@ -73,3 +73,36 @@ def test_stop_recenters_in_place():
     ctx, l, r = step(Ctx(State.STOP), (0.6, 0.9, 0.9), config.STOP_CM - 1)
     assert ctx.state == State.STOP
     assert l > 0 > r                   # rotate right toward the person
+
+
+def _approach_to(dists, area=0.9):
+    ctx = Ctx(State.APPROACH)
+    for d in dists:
+        ctx, l, r = step(ctx, (0.0, area, 0.9), d)
+    return ctx, l, r
+
+
+def test_foldback_gradual_rise_near_limit_stops():
+    # off-spec unit: closest reading 12.9 (never under STOP_CM), then climbs as we pass 10 cm
+    ctx, l, r = _approach_to([20, 16, 14, 13.2, 12.9, 13.3, 13.9, 14.6, 15.4])
+    assert ctx.foldback and ctx.state == State.STOP
+    assert (l, r) == (0.0, 0.0)
+
+
+def test_foldback_latch_survives_a_missed_frame():
+    ctx, _, _ = _approach_to([16, 13, 12.9, 14, 15.5])
+    ctx, _, _ = step(ctx, None, 16.0)
+    assert ctx.foldback
+    ctx, _, _ = step(ctx, (0.0, 0.9, 0.9), 17.0)
+    assert ctx.state == State.STOP
+
+
+def test_foldback_clears_when_person_backs_off():
+    ctx, _, _ = _approach_to([16, 13, 12.9, 14, 15.5])
+    ctx, _, _ = step(ctx, (0.0, 0.3, 0.9), 50.0)     # box shrank
+    assert not ctx.foldback and ctx.state == State.TRACK
+
+
+def test_person_stepping_back_from_30cm_is_not_foldback():
+    ctx, _, _ = _approach_to([35, 31, 29, 30, 33, 36])
+    assert not ctx.foldback and ctx.state == State.APPROACH

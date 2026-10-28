@@ -24,6 +24,10 @@ CONTROL_HZ = 50         # controller loop rate (camera is slower, IR is faster)
 LOST_STEPS = 25         # control steps (0.5 s) without a person before SEARCH
 AREA_CLOSE = 0.70       # box area / frame area above this = person is under ~0.5 m
                         # (used to tell "IR folded back, too close" from "too far")
+FOLDBACK_RISE_CM = 2.0  # IR distance rising this much while driving at a close person = fold-back
+FOLDBACK_ARM_CM = 18.0  # ...but only if we already got this close: fold-back happens under 10 cm,
+                        # and even a -17% unit reads <= ~14 cm at the fold (a person stepping
+                        # back from 30 cm must not trigger it)
 CENTER_DEADBAND = 0.25  # in STOP, rotate in place only if |cx| is bigger than this
 MIN_DUTY = 0.18         # TT motors don't turn below about this duty
 

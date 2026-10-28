@@ -42,7 +42,8 @@ IR_HALF_BEAM = math.radians(6)
 IR_PERIOD, IR_JITTER = 0.0383, 0.0096
 IR_NOISE_V = 0.015
 PERSON_R = 0.10             # leg / torso radius the IR beam hits (m)
-IR_UNIT_SPREAD = 0.10       # this unit's curve vs the datasheet typical curve, +-10%
+IR_UNIT_SPREAD = 0.17       # this unit's curve vs the typical curve. Datasheet E4-A00201EN:
+                            # 80->10 cm differential 1.65-2.15 V (typ 1.9) -> ~+-17% near 10 cm
 
 
 def wrap(a):

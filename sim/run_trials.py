@@ -83,8 +83,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--trials", type=int, default=50)
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--ir-spread", type=float, default=0.10,
-                    help="IR unit error vs datasheet curve (0.10 = uncalibrated, ~0.02 after calibrate_ir.py)")
+    ap.add_argument("--ir-spread", type=float, default=0.17,
+                    help="IR unit error vs typical curve (0.17 = datasheet min/max, ~0.03 after calibrate_ir.py)")
     ap.add_argument("--stop-cm", type=float, default=None, help="override config.STOP_CM")
     ap.add_argument("--out", default="RESULTS.md")
     args = ap.parse_args()

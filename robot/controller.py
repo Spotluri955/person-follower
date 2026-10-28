@@ -16,6 +16,9 @@
 #   no, >= LOST_STEPS in a row                 SEARCH
 #   yes           <= STOP_CM                    STOP
 #   yes           None and box area big         STOP     (IR folded back: too close to read)
+#   yes           IR rising while approaching   STOP, latched (fold-back that still looks
+#                 a close person                       like a valid distance; clears once
+#                                                      the box shrinks below AREA_CLOSE)
 #   yes           in STOP and < STOP+HYST       STOP     (hysteresis)
 #   yes           <= APPROACH_CM                APPROACH
 #   yes           anything else                 TRACK
@@ -37,6 +40,8 @@ class Ctx:
     state: State = State.SEARCH
     lost: int = 0            # consecutive steps with no person
     last_cx: float = 0.0     # where the person was last seen, for SEARCH direction
+    min_dist: float = None   # closest IR reading during this approach, for fold-back detection
+    foldback: bool = False   # latched "too close for the IR to read" 
 
 
 def _clamp(x, lo=-1.0, hi=1.0):
@@ -55,6 +60,8 @@ def _next_state(ctx, detection, dist):
         return ctx.state
 
     _, area, _ = detection
+    if ctx.foldback:
+        return State.STOP
     if dist is not None and dist <= config.STOP_CM:
         return State.STOP
     if dist is None and area >= config.AREA_CLOSE:
@@ -66,12 +73,38 @@ def _next_state(ctx, detection, dist):
     return State.TRACK
 
 
+def _foldback(ctx, detection, dist):
+    """Under ~10 cm the Sharp curve folds back: voltage drops again, so the
+    reading climbs while we're actually getting closer. With an off-spec unit
+    the folded value can still look valid (say 14 cm), so the 'out of range'
+    check alone doesn't catch it. Catch it by direction instead: if we were
+    driving at a close person and the distance went UP, believe the camera."""
+    if detection is None:
+        return ctx.foldback             # one missed frame doesn't clear the latch
+    if detection[1] < config.AREA_CLOSE:
+        return False                    # box shrank: person really moved away
+    if ctx.foldback:
+        return True
+    # the rise is gradual, so compare against the closest reading of this approach
+    return (ctx.state == State.APPROACH and dist is not None and ctx.min_dist is not None
+            and ctx.min_dist <= config.FOLDBACK_ARM_CM
+            and dist - ctx.min_dist > config.FOLDBACK_RISE_CM)
+
+
+def _min_dist(ctx, state, dist):
+    if state not in (State.APPROACH, State.STOP) or dist is None:
+        return None if state not in (State.APPROACH, State.STOP) else ctx.min_dist
+    return dist if ctx.min_dist is None else min(ctx.min_dist, dist)
+
+
 def step(ctx, detection, distance_cm):
     """Return (next_ctx, left_speed, right_speed), speeds in [-1, 1]."""
-    state = _next_state(ctx, detection, distance_cm)
+    foldback = _foldback(ctx, detection, distance_cm)
+    state = _next_state(Ctx(ctx.state, ctx.lost, ctx.last_cx, ctx.min_dist, foldback),
+                        detection, distance_cm)
     lost = 0 if detection is not None else ctx.lost + 1
     last_cx = detection[0] if detection is not None else ctx.last_cx
-    new = Ctx(state, lost, last_cx)
+    new = Ctx(state, lost, last_cx, _min_dist(ctx, state, distance_cm), foldback)
 
     if state == State.SEARCH:
         turn = config.SEARCH_TURN if last_cx >= 0 else -config.SEARCH_TURN

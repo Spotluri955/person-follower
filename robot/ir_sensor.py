@@ -10,8 +10,8 @@ from collections import deque
 
 import board
 import busio
-import adafruit_ads1x15.ads1115 as ADS
-from adafruit_ads1x15.analog_in import AnalogIn
+# adafruit-circuitpython-ads1x15 >= 3.0 API (ADS.P0 was removed; pins are ads1x15.Pin.*)
+from adafruit_ads1x15 import ADS1115, AnalogIn, ads1x15
 
 from . import config
 from .ir_cal import load_table, voltage_to_cm, median
@@ -20,10 +20,10 @@ from .ir_cal import load_table, voltage_to_cm, median
 class IRSensor:
     def __init__(self):
         i2c = busio.I2C(board.SCL, board.SDA)
-        self.ads = ADS.ADS1115(i2c, address=config.ADS_ADDR)
+        self.ads = ADS1115(i2c, address=config.ADS_ADDR)
         self.ads.gain = 1                  # +-4.096 V full scale
         self.ads.data_rate = 250
-        self.chan = AnalogIn(self.ads, ADS.P0)
+        self.chan = AnalogIn(self.ads, ads1x15.Pin.A0)
         # use your own calibration if tools/calibrate_ir.py has been run
         path = "ir_cal.csv" if os.path.exists("ir_cal.csv") else config.IR_CAL_FILE
         self.table = load_table(path)
